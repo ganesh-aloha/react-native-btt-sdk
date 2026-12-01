@@ -1,12 +1,15 @@
 package com.bttsdk
 
 import com.facebook.react.bridge.ReactApplicationContext
+import com.facebook.react.modules.core.DeviceEventManagerModule
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
 import com.facebook.react.bridge.Promise
 import android.app.Application
 import android.util.Log
 import com.bluetriangle.analytics.BlueTriangleConfiguration
+import com.bluetriangle.analytics.IConfigListener
+import com.bluetriangle.analytics.SdkConfiguration
 import com.bluetriangle.analytics.Timer
 import com.bluetriangle.analytics.Tracker
 import com.bluetriangle.analytics.networkcapture.CapturedRequest
@@ -17,12 +20,14 @@ import com.facebook.react.bridge.WritableMap
 import java.lang.Long.parseLong
 
 class BttSdkModule(reactContext: ReactApplicationContext) :
-    ReactContextBaseJavaModule(reactContext) {
+    ReactContextBaseJavaModule(reactContext), IConfigListener {
 
     override fun getName() = NAME
 
     companion object {
         const val NAME = "BttSdk"
+        const val SDK_CONFIGURATION_CHANGE = "SdkConfigurationChange"
+        const val NATIVE_LOG = "BttNativeLog"
     }
 
     @ReactMethod
@@ -34,6 +39,15 @@ class BttSdkModule(reactContext: ReactApplicationContext) :
         val config = BlueTriangleConfiguration()
         config.siteId = dictionary.getString("btt_site_id")
         config.isDebug = dictionary.getBoolean("debug")
+        // Must come after isDebug (setting it to false clears the logger). Native SDK logs then also
+        // show in the React Native console. The SDK drops the logger if the app is not debuggable.
+        // On a JS reload Tracker keeps the first logger, so only the onLog target is switched to this module.
+        if (config.isDebug) {
+            config.logger = BTTReactLogger(config.debugLevel)
+            BTTReactLogger.onLog = { level, message -> sendNativeLog(level, message) }
+        } else {
+            BTTReactLogger.onLog = null
+        }
         config.isTrackCrashesEnabled = dictionary.getString("crashLevel").let { !it.isNullOrEmpty() && it == "1" }
         config.isScreenTrackingEnabled = dictionary.getBoolean("screenTracking")
         config.isTrackAnrEnabled = dictionary.getBoolean("trackAnr")
@@ -54,6 +68,10 @@ class BttSdkModule(reactContext: ReactApplicationContext) :
         Tracker.init(reactApplicationContext.applicationContext as Application, config)
         Log.d("BlueTriangle", "Logger" + config.logger)
         config.logger?.debug("configure")
+
+        // Static registration: works even when remote config has disabled tracking (Tracker.instance == null),
+        // and immediately delivers the current session's configuration.
+        Tracker.setConfigurationListener(this)
         promise.resolve(config.sessionId)
     }
 
@@ -346,5 +364,74 @@ class BttSdkModule(reactContext: ReactApplicationContext) :
     fun trackJsError(stack: String) {
         Tracker.instance?.configuration?.logger?.error("JS_STACK_TRACE : $stack")
         Tracker.instance?.trackError(stack)
+    }
+
+    // Required by NativeEventEmitter on the JS side; events are emitted via RCTDeviceEventEmitter.
+    @ReactMethod
+    fun addListener(eventName: String) {
+    }
+
+    @ReactMethod
+    fun removeListeners(count: Int) {
+    }
+
+    override fun onConfigurationChanged(config: SdkConfiguration) {
+        sendConfigToReactNative(config)
+    }
+
+    private fun sendConfigToReactNative(config: SdkConfiguration) {
+        val params = Arguments.createMap()
+
+        params.putBoolean("enableAllTracking", config.enableAllTracking)
+        params.putArray("ignoreScreens", Arguments.fromList(config.ignoreScreens))
+        params.putBoolean("enableScreenTracking", config.enableScreenTracking)
+        params.putDouble("networkSampleRateSDK", config.networkSampleRateSDK)
+        params.putBoolean("enableGrouping", config.enableGrouping)
+        params.putInt("groupingIdleTime", config.groupingIdleTime)
+        params.putBoolean("enableCrashTracking", config.enableCrashTracking)
+        params.putBoolean("enableANRTracking", config.enableANRTracking)
+        params.putBoolean("enableMemoryWarning", config.enableMemoryWarning)
+        params.putBoolean("enableLaunchTime", config.enableLaunchTime)
+        params.putBoolean("enableWebViewStitching", config.enableWebViewStitching)
+        params.putBoolean("enableNetworkStateTracking", config.enableNetworkStateTracking)
+        params.putBoolean("enableGroupingTapDetection", config.enableGroupingTapDetection)
+        params.putString("configKey", config.configKey)
+        params.putBoolean("checkoutTrackingEnabled", config.checkoutTrackingEnabled)
+        params.putArray("checkoutClassName", Arguments.fromList(config.checkoutClassName))
+        params.putString("checkoutURL", config.checkoutURL)
+        params.putDouble("checkoutAmount", config.checkoutAmount)
+        params.putInt("checkoutCartCount", config.checkoutCartCount)
+        params.putInt("checkoutCartCountCheckout", config.checkoutCartCountCheckout)
+        params.putString("checkoutOrderNumber", config.checkoutOrderNumber)
+        params.putInt("checkoutTimeValue", config.checkoutTimeValue)
+        params.putArray("ignoreBreadcrumbs", Arguments.fromList(config.ignoreBreadcrumbs))
+        params.putBoolean("enableBreadcrumbs", config.enableBreadcrumbs)
+        params.putBoolean("enableAppInstall", config.enableAppInstall)
+        params.putBoolean("enableForceRestart", config.enableForceRestart)
+        params.putDouble("forceRestartDuration", config.forceRestartDuration)
+        params.putBoolean("enableScreenResponsiveness", config.enableScreenResponsiveness)
+        config.fatalErrorSampleRate?.let { params.putDouble("fatalErrorSampleRate", it) }
+            ?: params.putDouble("fatalErrorSampleRate", 1.0)
+        config.nonFatalErrorSampleRate?.let { params.putDouble("nonFatalErrorSampleRate", it) }
+            ?: params.putDouble("nonFatalErrorSampleRate", 0.05)
+        params.putBoolean("shouldNetworkCapture", config.shouldNetworkCapture)
+        params.putBoolean("shouldReportFatalErrors", config.shouldReportFatalErrors)
+        params.putBoolean("shouldReportNonFatalErrors", config.shouldReportNonFatalErrors)
+
+        sendEvent(SDK_CONFIGURATION_CHANGE, params)
+    }
+
+    private fun sendNativeLog(level: String, message: String) {
+        val params = Arguments.createMap()
+        params.putString("level", level)
+        params.putString("message", message)
+        sendEvent(NATIVE_LOG, params)
+    }
+
+    private fun sendEvent(eventName: String, params: WritableMap) {
+        if (!reactApplicationContext.hasActiveReactInstance()) return
+        reactApplicationContext
+            .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
+            .emit(eventName, params)
     }
 }

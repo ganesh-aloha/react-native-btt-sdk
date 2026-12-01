@@ -1,8 +1,16 @@
 import BlueTriangle
 
 @objc(BttSdk)
-class BttSdk: NSObject {
-    
+class BttSdk: RCTEventEmitter {
+
+    /// Event sent to JS whenever the native SDK's session configuration changes.
+    /// Must match `SDK_CONFIGURATION_CHANGE_EVENT` in src/BTTSdkConfiguration.ts and the Android module.
+    static let sdkConfigurationChange = "SdkConfigurationChange"
+    /// Event carrying one native SDK log line. Must match `NATIVE_LOG_EVENT` in src/BTTNativeLogs.ts.
+    static let nativeLog = "BttNativeLog"
+
+    private var hasListeners = false
+
     private var timer : BTTimer?
     private var timerDict = [String: BTTimer]()
     private var screenTrackerDict = [String: BTTScreenTracker]()
@@ -12,6 +20,14 @@ class BttSdk: NSObject {
     func bttConfigure(_ dictionary: [String: Any], resolve:RCTPromiseResolveBlock,reject:RCTPromiseRejectBlock) {
         
         debugPrint(" configure Dictionary Print Here")
+        // Set before configure so its own logs are forwarded too. Only in debug, like Android.
+        if dictionary["debug"] as? Bool == true {
+            BlueTriangle.setLogListener { [weak self] level, message in
+                self?.sendNativeLog(level, message)
+            }
+        } else {
+            BlueTriangle.setLogListener(nil)
+        }
         BlueTriangle.configure { config in
             
             if let siteID = dictionary["btt_site_id"] as? String {
@@ -76,8 +92,11 @@ class BttSdk: NSObject {
                 config.enableLaunchTime = launchTime
             }
         }
-        // Process the dictionary as needed
-        // For example, log its contents
+        // Setting the callback after configure immediately delivers the configuration already
+        // applied to the current session, then every later change (new session, app launch).
+        BlueTriangle.onConfigurationChanged = { [weak self] config in
+            self?.sendConfigToReactNative(config)
+        }
         print("Received dictionary: \(dictionary)")
         let sessionID = BlueTriangle.sessionID
         resolve(String(sessionID))
@@ -367,5 +386,75 @@ class BttSdk: NSObject {
         }
         let error = JsStackError(description: stack)
         BlueTriangle.logError(error, isFatal: true)
+    }
+
+    // MARK: - Configuration change events
+
+    override static func requiresMainQueueSetup() -> Bool {
+        return false
+    }
+
+    override func supportedEvents() -> [String]! {
+        return [BttSdk.sdkConfigurationChange, BttSdk.nativeLog]
+    }
+
+    override func startObserving() {
+        hasListeners = true
+    }
+
+    override func stopObserving() {
+        hasListeners = false
+    }
+
+    private func sendNativeLog(_ level: BTTLogLevel, _ message: String) {
+        guard hasListeners, bridge != nil else { return }
+        let levelName: String
+        switch level {
+        case .debug: levelName = "debug"
+        case .info, .default: levelName = "info"
+        case .error: levelName = "error"
+        @unknown default: levelName = "info"
+        }
+        sendEvent(withName: BttSdk.nativeLog, body: ["level": levelName, "message": message])
+    }
+
+    private func sendConfigToReactNative(_ config: SdkConfiguration) {
+        guard hasListeners, bridge != nil else { return }
+        let params: [String: Any] = [
+            "enableAllTracking": config.enableAllTracking,
+            "ignoreScreens": config.ignoreScreens,
+            "enableScreenTracking": config.enableScreenTracking,
+            "networkSampleRateSDK": config.networkSampleRateSDK,
+            "enableGrouping": config.enableGrouping,
+            "groupingIdleTime": config.groupingIdleTime,
+            "enableCrashTracking": config.enableCrashTracking,
+            "enableANRTracking": config.enableANRTracking,
+            "enableMemoryWarning": config.enableMemoryWarning,
+            "enableLaunchTime": config.enableLaunchTime,
+            "enableWebViewStitching": config.enableWebViewStitching,
+            "enableNetworkStateTracking": config.enableNetworkStateTracking,
+            "enableGroupingTapDetection": config.enableGroupingTapDetection,
+            "configKey": config.configKey,
+            "checkoutTrackingEnabled": config.checkoutTrackingEnabled,
+            "checkoutClassName": config.checkoutClassName,
+            "checkoutURL": config.checkoutURL,
+            "checkoutAmount": config.checkoutAmount,
+            "checkoutCartCount": config.checkoutCartCount,
+            "checkoutCartCountCheckout": config.checkoutCartCountCheckout,
+            "checkoutOrderNumber": config.checkoutOrderNumber,
+            "checkoutTimeValue": config.checkoutTimeValue,
+            "ignoreBreadcrumbs": config.ignoreBreadcrumbs,
+            "enableBreadcrumbs": config.enableBreadcrumbs,
+            "enableAppInstall": config.enableAppInstall,
+            "enableForceRestart": config.enableForceRestart,
+            "forceRestartDuration": config.forceRestartDuration,
+            "enableScreenResponsiveness": config.enableScreenResponsiveness,
+            "fatalErrorSampleRate": config.fatalErrorSampleRate,
+            "nonFatalErrorSampleRate": config.nonFatalErrorSampleRate,
+            "shouldNetworkCapture": config.shouldNetworkCapture,
+            "shouldReportFatalErrors": config.shouldReportFatalErrors,
+            "shouldReportNonFatalErrors": config.shouldReportNonFatalErrors,
+        ]
+        sendEvent(withName: BttSdk.sdkConfigurationChange, body: params)
     }
 }

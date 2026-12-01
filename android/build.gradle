@@ -99,9 +99,10 @@ dependencies {
   implementation "com.facebook.react:react-native:+"
   implementation "org.jetbrains.kotlin:kotlin-stdlib:$kotlin_version"
 
-  implementation ('com.github.ganesh-aloha.btt-android-sdk:btt-android-sdk:6616dfeddf') {
+  implementation ('com.github.ganesh-aloha:btt-android-sdk:86ff2eb7cc') {
     exclude(group: "androidx.compose.ui")
     exclude(group: "androidx.compose.foundation")
+    exclude(group: "com.squareup.okhttp3", module: "okhttp-bom")
   }
 }
 

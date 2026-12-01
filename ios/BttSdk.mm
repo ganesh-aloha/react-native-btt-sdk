@@ -1,6 +1,7 @@
 #import <React/RCTBridgeModule.h>
+#import <React/RCTEventEmitter.h>
 
-@interface RCT_EXTERN_MODULE(BttSdk, NSObject)
+@interface RCT_EXTERN_MODULE(BttSdk, RCTEventEmitter)
 
 RCT_EXTERN_METHOD(configure)
 RCT_EXTERN_METHOD(bttConfigure:(NSDictionary *)dictionary 
@@ -48,10 +49,5 @@ RCT_EXTERN_METHOD(setGroupName:(NSString *)value)
 
 // method exposed for getting the js stack
 RCT_EXTERN_METHOD(trackJsError:(NSString *)stack)
-
-+ (BOOL)requiresMainQueueSetup
-{
-  return NO;
-}
 
 @end

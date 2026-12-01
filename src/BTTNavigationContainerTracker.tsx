@@ -1,6 +1,7 @@
 import { AppState } from 'react-native';
 import BTTScreenTracker from './BTTScreenTracker';
 import BttSdk from './BttSdk';
+import BTTDM from './BTTDM';
 
 interface NavigationRef {
   getCurrentRoute(): Route | undefined;
@@ -38,6 +39,23 @@ class BTTNavigationContainerTracker {
 
   private static isListenerAttached: boolean = false
   private static activeScreen: ActiveScreen | undefined;
+  /** Latest navigation container, so a configuration change can start tracking its current screen. */
+  private static navigationRef: NavigationRef | undefined;
+
+  /**
+   * Called on every native configuration change. Ends the active screen when screen tracking is
+   * turned off, and starts the current screen when it is turned back on.
+   */
+  static onSdkConfigurationChanged() {
+    if (!BTTDM.instance.isScreenTrackingEnabled()) {
+      BTTNavigationContainerTracker.endActiveScreen();
+      return;
+    }
+    const navigationRef = BTTNavigationContainerTracker.navigationRef;
+    if (navigationRef && !BTTNavigationContainerTracker.activeScreen) {
+      BTTNavigationContainerTracker.onContainerStateChange(navigationRef);
+    }
+  }
 
   static applicationDidEnterBackground(_navigationRef?: NavigationRef) {
     BTTNavigationContainerTracker.endActiveScreen();
@@ -48,10 +66,18 @@ class BTTNavigationContainerTracker {
 
     if (!route?.key || !route.name) return;
 
+    BTTNavigationContainerTracker.navigationRef = navigationRef;
+
+    // Listeners are attached even while screen tracking is off, so it can be turned back on later.
     if (!BTTNavigationContainerTracker.isListenerAttached) {
       BTTNavigationContainerTracker.attachBackgroundListener(navigationRef);
       BTTNavigationContainerTracker.attachOptionsListener(navigationRef);
       BTTNavigationContainerTracker.isListenerAttached = true;
+    }
+
+    if (!BTTDM.instance.isScreenTrackingEnabled()) {
+      BTTNavigationContainerTracker.endActiveScreen();
+      return;
     }
 
     if (BTTNavigationContainerTracker.activeScreen?.id === route.key) return;

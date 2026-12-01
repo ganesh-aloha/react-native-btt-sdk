@@ -53,6 +53,22 @@ const setUpXMLHTTPRequestInterceptor = () => {
     );
   });
 };
+/**
+ * Turns HTTP interception on or off. Disabling restores the original XMLHttpRequest methods
+ * and clears the callbacks, so enabling again re-installs them. Safe to call repeatedly.
+ */
+export const setInterceptionEnabled = (enabled: boolean) => {
+  if (enabled) {
+    if (!XHRInterceptor.isInterceptorEnabled()) {
+      setUpXMLHTTPRequestInterceptor();
+      console.log('XHRInterceptor enabled');
+    }
+  } else {
+    XHRInterceptor.disableInterception();
+    console.log('XHRInterceptor disabled');
+  }
+};
+
 export default () => {
   setUpXMLHTTPRequestInterceptor();
 };
