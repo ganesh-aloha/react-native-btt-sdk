@@ -73,6 +73,31 @@ def enableProguardInReleaseBuilds = false
  */
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
+/**
+ * ============================================================================
+ *  NOTE: THIS IS AN EXAMPLE APP. IT IS NOT A PRODUCTION RELEASE SETUP.
+ * ============================================================================
+ * Debug builds are signed with your local Android debug keystore
+ * (~/.android/debug.keystore), which the Android Gradle Plugin creates
+ * automatically. Release builds are not signed. A release build of this
+ * example must never be distributed.
+ *
+ * Do not copy this setup into your own app. For release builds of your app,
+ * use your own signing credentials:
+ * https://reactnative.dev/docs/signed-apk-android
+ */
+if (gradle.startParameter.taskNames.any { it.toLowerCase().contains('release') }) {
+    logger.warn("""
++--------------------------------------------------------------------------+
+| WARNING: This is the BTT SDK EXAMPLE app. It is NOT for production.      |
+| Do not distribute it.                                                    |
+| This release build is UNSIGNED and cannot be installed as-is.            |
+|                                                                          |
+| For release builds of your own app, use your own signing credentials:    |
+| https://reactnative.dev/docs/signed-apk-android                          |
++--------------------------------------------------------------------------+""")
+}
+
 android {
     ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
@@ -86,23 +111,14 @@ android {
         versionCode 1
         versionName "1.0"
     }
-    signingConfigs {
-        debug {
-            storeFile file('debug.keystore')
-            storePassword 'android'
-            keyAlias 'androiddebugkey'
-            keyPassword 'android'
-        }
-    }
     buildTypes {
         debug {
+            // `signingConfigs.debug` is the Android Gradle Plugin default. It uses
+            // ~/.android/debug.keystore and creates it automatically if missing.
             debuggable true
             signingConfig signingConfigs.debug
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
         }

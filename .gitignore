@@ -62,6 +62,11 @@ buck-out/
 android/app/libs
 android/keystores/debug.keystore
 
+# Signing keys belong to the build environment, never to source control.
+*.jks
+*.keystore
+*.p12
+
 # Expo
 .expo/
 

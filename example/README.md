@@ -1,5 +1,16 @@
 This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
 
+> [!WARNING]
+> **This is an example app. It is not a production release setup.**
+> Use it to try out the Blue Triangle React Native SDK. Do not distribute its builds, and do not copy its build configuration into your own app. For release builds of your app, use your own signing credentials.
+
+## Android signing
+
+- **Debug builds** are signed with your local Android debug keystore (`~/.android/debug.keystore`), which the Android Gradle Plugin creates automatically. No setup is needed.
+- **Release builds** are not signed, so they cannot be installed on a device as-is. They print a warning in the terminal as a reminder that this example is **not for distribution**.
+
+For release builds of your own app, sign with your own credentials. See [Signed Android APK](https://reactnative.dev/docs/signed-apk-android).
+
 # Getting Started
 
 > **Note**: Make sure you have completed the [React Native - Environment Setup](https://reactnative.dev/docs/environment-setup) instructions till "Creating a new application" step, before proceeding.
