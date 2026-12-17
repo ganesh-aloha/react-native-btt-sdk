@@ -4,6 +4,7 @@ import BTTDM from './BTTDM';
 import BttSdk from './BttSdk';
 import Logger from './Logger';
 import BTTCrashTracker from './BTTCrashTracker';
+import BTTBreadcrumbs from './BTTBreadcrumbs';
 
 class BTTConfiguration {
   static async configure(siteId: String, bttOptions: BTTOptions) {
@@ -34,6 +35,9 @@ class BTTConfiguration {
     if(bttOptions.crashLevel !== CrashLevel.None) {
       BTTCrashTracker.init();
     }
+
+    // After bttConfigure: native drops breadcrumbs added before it is configured
+    BTTBreadcrumbs.start();
   }
 
   static getSessionId() {

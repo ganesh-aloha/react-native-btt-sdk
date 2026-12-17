@@ -343,6 +343,11 @@ class BttSdkModule(reactContext: ReactApplicationContext) :
     }
 
     @ReactMethod
+    fun addBreadcrumb(eventType: String, event: String) {
+        BTTBreadcrumbs.addSystemEvent(eventType, event)
+    }
+
+    @ReactMethod
     fun trackJsError(stack: String) {
         Tracker.instance?.configuration?.logger?.error("JS_STACK_TRACE : $stack")
         Tracker.instance?.trackError(stack)

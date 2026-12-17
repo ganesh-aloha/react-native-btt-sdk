@@ -1,3 +1,4 @@
+import BTTBreadcrumbs from './BTTBreadcrumbs';
 import BttSdk from './BttSdk';
 
 class BTTCrashTracker {
@@ -17,6 +18,8 @@ class BTTCrashTracker {
       // console.log(error.stack);
       let result = BTTCrashTracker.exceptionToStacktrace(error.message, error);
       console.log(result);
+      // Added before the error is reported, so it is part of that report
+      BTTBreadcrumbs.addError('js.error', error);
       // passing the result to sdk
       BttSdk.trackJsError(result);
 

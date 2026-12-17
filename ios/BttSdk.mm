@@ -46,6 +46,9 @@ RCT_EXTERN_METHOD(setCustomCategory4:(NSString *)value)
 RCT_EXTERN_METHOD(setCustomCategory5:(NSString *)value)
 RCT_EXTERN_METHOD(setGroupName:(NSString *)value)
 
+RCT_EXTERN_METHOD(addBreadcrumb:(NSString *)eventType
+                  event:(NSString *)event)
+
 // method exposed for getting the js stack
 RCT_EXTERN_METHOD(trackJsError:(NSString *)stack)
 

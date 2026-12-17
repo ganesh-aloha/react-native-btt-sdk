@@ -1,5 +1,6 @@
 // BlueTriangle.tsx
 import BttSdk from './BttSdk';
+import BTTBreadcrumbs from './BTTBreadcrumbs';
 import Logger from './Logger';
 
 class BlueTriangle {
@@ -52,6 +53,14 @@ class BlueTriangle {
     static setCustomCategory5(value?: String) {
         BttSdk.setCustomCategory5(value)
         Logger.instance.log(`Set Custom Category5 ${value}`);
+    }
+
+    /**
+     * Adds a custom breadcrumb, sent with any crash, ANR or error reported after it.
+     * Call it after `BTTConfiguration.configure` has finished. Don't include personal data.
+     */
+    static addBreadcrumb(name: string, message?: string) {
+        BTTBreadcrumbs.add('custom', message ? `${name}: ${message}` : name);
     }
 }
 

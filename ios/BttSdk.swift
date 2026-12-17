@@ -360,6 +360,16 @@ class BttSdk: NSObject {
         }
     }
 
+    /// Called by name, so this still builds with native SDK versions that don't have the method yet
+    /// (3.16.0 and older). There the breadcrumb is skipped.
+    @objc
+    func addBreadcrumb(_ eventType: String, event: String) {
+        let sdk: AnyObject = BlueTriangle.self
+        let selector = NSSelectorFromString("addBreadcrumbWithEventType:event:")
+        guard sdk.responds(to: selector) else { return }
+        _ = sdk.perform(selector, with: eventType, with: event)
+    }
+
     @objc
     func trackJsError(_ stack: String) {
         struct JsStackError: Error, CustomStringConvertible {

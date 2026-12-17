@@ -323,6 +323,24 @@ Once the value is set, it will be sent with each page view until it is cleared b
 To view one of the values on the portal, navigate to the path 'Menu > Native App Monitoring > Native App Performance Detail' or go to the Session Lookup Page. Then, search by session ID and see the Performance Measurement Details for the specific page.
 [**for more detail**](https://help.bluetriangle.com/hc/en-us/articles/12299711775635-Where-can-I-see-Custom-Variables)
 
+### Breadcrumbs
+
+Breadcrumbs are the events that happened before a crash, ANR or error, and are sent with it. The SDK records these automatically:
+
+- Screen changes, taps, network requests, network state, app lifecycle, orientation and keyboard
+- Deep links opened in the app. Credentials, the query string and the fragment are removed; the path is kept, so don't put personal data in it.
+- JavaScript errors
+
+To add your own, call `addBreadcrumb` after `BTTConfiguration.configure` has finished. The message is optional, and each breadcrumb is limited to 200 characters. Don't include personal data.
+
+```js
+import { BlueTriangle } from '@bluetriangle/react-native-btt-sdk';
+
+BlueTriangle.addBreadcrumb('Coupon applied', 'SAVE10');
+```
+
+> On iOS, deep link, JavaScript error and custom breadcrumbs need a native SDK newer than 3.16.0. With older versions they are skipped.
+
 ### Microsoft Clarity Integration
 Blue Triangle offers session playback via Microsoft Clarity integration. For help with this process, please reach out to your Blue Triangle representative.
 

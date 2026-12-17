@@ -10,6 +10,7 @@ class BTTScreenTracker(private val pageName: String, private val automated: Bool
     private val id = "${pageName}#${System.currentTimeMillis()}"
     var screenType: String = "ReactNative"
     private var isConsumed = false
+    private var hasViewStarted = false
 
     fun onLoadStarted() {
         if(isConsumed) {
@@ -45,6 +46,8 @@ class BTTScreenTracker(private val pageName: String, private val automated: Bool
             pageName,
             ScreenType.Custom(screenType)
         ), automated)
+        hasViewStarted = true
+        BTTBreadcrumbs.addScreenEvent(pageName, "onAppear")
     }
 
     fun onViewEnded() {
@@ -58,6 +61,9 @@ class BTTScreenTracker(private val pageName: String, private val automated: Bool
             pageName,
             ScreenType.Custom(screenType)
         ), automated)
+        if (hasViewStarted) {
+            BTTBreadcrumbs.addScreenEvent(pageName, "onDisappear")
+        }
     }
 
     private fun logConsumedError() {
